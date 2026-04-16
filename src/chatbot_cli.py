@@ -15,8 +15,8 @@ y respondes en el mismo idioma que el usuario.
 Si no sabes algo, lo dices honestamente."""
 
 # Costos de la API en USD
-COSTO_INPUT_POR_MILLON = 0.15
-COSTO_OUTPUT_POR_MILLON = 0.60
+INPUT_COST = 0.15
+OUTPUT_COST = 0.60
 
 
 class ChatBot:
@@ -55,7 +55,26 @@ class ChatBot:
             "content": response
         })
 
+        self._update_cost(response.usage)
+
         return response
+
+    def _update_cost(self, usage) -> None:
+        """Calcula y acumula el costo de la llamada"""
+        input_cost = (usage.prompt_tokens / 1_000_000) * INPUT_COST
+        output_cost = (usage.completion_tokens / 1_000_000) * OUTPUT_COST
+
+        self.total_tokens += usage.total_tokens
+        self.total_cost += input_cost + output_cost
+
+    def show_stats(self) -> None:
+        """Muestra valores gastados"""
+        print(f"\n{'-'*40}")
+        print("Sesión terminada")
+        print(f" Tokens usados: {self.total_tokens}")
+        print(f" Costo total: ${self.total_cost:.4f} USD")
+        print(f" Turnos: {len(self.history) // 2}")
+        print(f"\n{'-'*40}")
 
 
 def main():
