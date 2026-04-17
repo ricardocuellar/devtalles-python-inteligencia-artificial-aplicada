@@ -48,16 +48,16 @@ class ChatBot:
             temperature=0.7
         )
 
-        response = response.choices[0].message.content
+        response_message = response.choices[0].message.content
 
         self.history.append({
             "role": "assistant",
-            "content": response
+            "content": response_message
         })
 
         self._update_cost(response.usage)
 
-        return response
+        return response_message
 
     def _update_cost(self, usage) -> None:
         """Calcula y acumula el costo de la llamada"""
@@ -83,6 +83,48 @@ def main():
     print("║      Python IA Aplicada - Chatbot    ║")
     print("║  Escribe 'quit' o Ctrl+C para salir  ║")
     print("╚══════════════════════════════════════╝\n")
+
+    bot = ChatBot()
+
+    try:
+        while True:
+            try:
+                user_input = input("Tú: ").strip()
+            except EOFError:
+                break
+
+            if not user_input:
+                continue
+
+            if user_input.lower() in ("quit", "exit", "salir", "bye"):
+                break
+
+            if user_input.lower() == "/stats":
+                bot.show_stats()
+                continue
+
+            if user_input.lower() == "/reset":
+                bot.history = [bot.history[0]]
+                print("Historial borrado. Nueva conversación iniciada\n")
+                continue
+
+            print("\nAI: ", end="", flush=True)
+
+            try:
+                response = bot.chat(user_input)
+                print(response)
+
+                print(
+                    f"\nTokens acumulados: {bot.total_tokens} | Costo: ${bot.total_cost:.4f}USD\n")
+
+            except Exception as e:
+                print(f"Error: {e}\n")
+    except KeyboardInterrupt:
+        print("\n")
+
+    finally:
+        bot.show_stats()
+        print("¡Hasta pronto!")
 
 
 if __name__ == "__main__":
