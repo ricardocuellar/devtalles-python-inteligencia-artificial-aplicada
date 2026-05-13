@@ -114,3 +114,76 @@ class RAGPipeline:
                     "similitud": similarity
                 })
         return fragments
+
+    def answer(
+        self,
+        question: str,
+        n_fragments: int = 3,
+        verbose: bool = False
+    ) -> dict:
+        """Pipeline completo RAG"""
+
+        # 1. Recupear contexto relevante
+        fragments = self.retrieve_context(question, n_fragments)
+
+        if not fragments:
+            return {
+                "respuesta": "No encontré información relevante en la base de conocimiento.",
+                "fragmentos_usados": [],
+                "tiene_contexto": False
+            }
+
+        if verbose:
+            print(f"\nFragmentos recuperados para: {question}")
+
+            for fragment in fragments:
+                print(
+                    f"[{fragment['similitud']}]"
+                    f"{fragment['texto'][:80]}..."
+                )
+
+        # 2. Construir el contexto para LLM
+        context_text = "\n\n--\n\n".join([
+            f"[Fuente: {fragment['metadata'].get('fuente', 'desconocida')}]\n"
+            f"{fragment['texto']}"
+            for fragment in fragments
+        ])
+
+        # 3. Generar respuesta con el LLM usando el contexto
+
+        system_prompt = """Eres un asistente experto que responde preguntas
+        basándote ÚNICAMENTE en el contexto proporcionado.
+        Reglas:
+        - Si la respuesta está en el contexto, respóndela directamente y con precisión.
+        - Si el contexto no contiene suficiente información, dilo honestamente.
+        - Cita la fuente cuando sea relevante.
+        - No inventes información que no esté en el contexto.
+        - Responde en el mismo idioma de la pregunta."""
+
+        user_prompt = f"""Contexto disponible:
+        {context_text}
+        Pregunta: {question}"""
+
+        response = openai_client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt}
+            ],
+            temperature=0.1
+        )
+
+        return {
+            "respuesta": response.choices[0].message.content,
+            "fragmentos_usados": fragments,
+            "tokens_usados": response.usage.total_tokens,
+            "tiene_contexto": True
+        }
+
+
+if __name__ == "__main__":
+
+    print("="*60)
+    print("RAG PIPELINE")
+    print("="*60)
+    pass
