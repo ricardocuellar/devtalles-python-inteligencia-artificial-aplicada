@@ -33,14 +33,56 @@ def cosine_similarity(vector_a: list[float], vector_b: list[float]) -> float:
     return dot_product / (magnitude_a * magnitude_b)
 
 
+def demonstrate_semantic_similarity():
+    """Muestra similitud de significado"""
+
+    # Pregunta
+    base_phrase = input("User: ")
+
+    # Documentos
+    candidates = [
+        "Para reiniciar el servidor ejecuta: sudo systemctl restart nginx",
+        "Puedes reboot el proceso con el comando service stop/start",
+        "The server restart procedure is documented in section 4.2",
+        "La pizza margarita lleva tomate, mozzarella y albahaca",
+        "Los gatos domésticos duermen un promedio de 16 horas al día",
+        "Para apagar el servidor usa: sudo shutdown -h now",
+    ]
+
+    print("Calculando embeddings...")
+
+    base_embedding = get_embedding(base_phrase)
+    results = []
+
+    for phrase in candidates:
+        candidate_embedding = get_embedding(phrase)
+        similarity = cosine_similarity(base_embedding, candidate_embedding)
+        results.append((similarity, phrase))
+
+    results.sort(reverse=True)
+
+    print(f"\nPregunta: {base_phrase}")
+    print("\nResultados ordenados por similitud: ")
+    print("="*40)
+
+    for similarity, phrase in results:
+        bar = "█" * int(similarity*30)
+        relevance = "RELEVANTE" if similarity > 0.5 else "IRRELEVANTE"
+
+        print(f"{similarity:.3f} {bar}")
+        print(f"{relevance}: {phrase[:60]}...")
+
+
 if __name__ == "__main__":
     print("="*60)
     print("Embeddings: Busqueda por vector")
     print("="*60)
 
-    embedding_vector = get_embedding("Hombre")
-    embedding_vector_b = get_embedding("Mujer")
+    demonstrate_semantic_similarity()
 
-    similarity = cosine_similarity(embedding_vector, embedding_vector_b)
+    # embedding_vector = get_embedding("Hombre")
+    # embedding_vector_b = get_embedding("Mujer")
 
-    print(similarity)
+    # similarity = cosine_similarity(embedding_vector, embedding_vector_b)
+
+    # print(similarity)
