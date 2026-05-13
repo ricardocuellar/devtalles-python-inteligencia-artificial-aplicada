@@ -41,3 +41,23 @@ def add_documents(collection, documents: list[dict]) -> None:
     )
 
     print(f"OK {len(documents)} documentos agregados a ChromaDB")
+
+
+def search_similar(collection, question: str, n_results: int = 3) -> list[dict]:
+    """Busca documentos más relevantes"""
+    results = collection.query(
+        query_texts=[question],
+        n_results=n_results,
+        include=["documents", "metadatas", "distances"]
+    )
+
+    formatted_docs = []
+
+    for i in range(len(results["documents"][0])):
+        formatted_docs.append({
+            "texto": results["documents"][0][i],
+            "metadata": results["metadatas"][0][i],
+            "similitud": round(1-(results["distances"][0][i]), 3)
+        })
+
+    return formatted_docs
