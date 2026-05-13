@@ -1,4 +1,5 @@
 import os
+from unittest import result
 import chromadb
 from chromadb.utils import embedding_functions
 from openai import OpenAI
@@ -88,3 +89,28 @@ class RAGPipeline:
         self.index_texts(chunks, metadatas)
 
         return len(chunks)
+
+    def retrieve_context(
+        self,
+        question: str,
+        n_fragments: int = 3
+    ) -> list[dict]:
+        """Busca los fragmentos más relevantes para una pregunta"""
+        results = self.collection.query(
+            query_texts=[question],
+            n_results=min(n_fragments, self.collection.count()),
+            include=["documents", "metadatas", "distances"]
+        )
+
+        fragments = []
+
+        for i in range(len(results["documents"][0])):
+            similarity = round(1 - (results["distances"][0][i]), 3)
+
+            if similarity > 0.3:
+                fragments.append({
+                    "texto": results["documents"][0][i],
+                    "metadata": results["metadatas"][0][i],
+                    "similitud": similarity
+                })
+        return fragments
