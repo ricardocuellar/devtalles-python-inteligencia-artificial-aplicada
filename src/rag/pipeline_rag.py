@@ -183,7 +183,71 @@ class RAGPipeline:
 
 if __name__ == "__main__":
 
+    DOCUMENTS = [
+        {
+            "texto": "Python fue creado por Guido van Rossum y lanzado en 1991. "
+                     "Es un lenguaje de programación de alto nivel, interpretado y de propósito general.",
+            "metadata": {"fuente": "python_history.txt", "tema": "historia"}
+        },
+        {
+            "texto": "Las listas en Python son colecciones ordenadas y mutables. "
+                     "Se crean con corchetes: mi_lista = [1, 2, 3]. "
+                     "Puedes agregar elementos con .append() y eliminar con .remove().",
+            "metadata": {"fuente": "python_basics.txt", "tema": "estructuras_datos"}
+        },
+        {
+            "texto": "Los decoradores en Python son funciones que modifican el comportamiento "
+                     "de otras funciones. Se usan con la sintaxis @nombre_decorador. "
+                     "Son muy comunes en frameworks como FastAPI y Django.",
+            "metadata": {"fuente": "python_advanced.txt", "tema": "avanzado"}
+        },
+        {
+            "texto": "Para manejar errores en Python se usa try/except. "
+                     "Ejemplo: try: resultado = 10/0 except ZeroDivisionError: print('División por cero'). "
+                     "También existe finally para código que siempre se ejecuta.",
+            "metadata": {"fuente": "python_basics.txt", "tema": "manejo_errores"}
+        },
+        {
+            "texto": "Los virtual environments (entornos virtuales) en Python aislan "
+                     "las dependencias de cada proyecto. Se crean con: python -m venv .venv "
+                     "y se activan con: source .venv/bin/activate en Linux/Mac.",
+            "metadata": {"fuente": "python_setup.txt", "tema": "configuracion"}
+        },
+    ]
+
     print("="*60)
     print("RAG PIPELINE")
     print("="*60)
-    pass
+
+    # Incializamos pipeline
+    rag = RAGPipeline("python_knowledge_base")
+
+    if rag.collection.count() == 0:
+        print("\nIndexando base de conocimientos...\n")
+        texts = [doc["texto"] for doc in DOCUMENTS]
+        metas = [doc["metadata"] for doc in DOCUMENTS]
+        rag.index_texts(texts, metas)
+
+    # Preguntas
+    questions = [
+        "¿Quién creo Python?",
+        "¿Cómo manejo excepciones en Python?",
+        "¿Para que sirven los decoradores?",
+        "¿Cómo instalo Django?"
+    ]
+
+    print("\n")
+    print("="*60)
+    print("Consultas al sistema RAG")
+    print("="*60)
+
+    for question in questions:
+        print(f"\nPREGUNTA: {question}")
+
+        result = rag.answer(question, n_fragments=2, verbose=True)
+
+        print(f"RESPUESTA:\n {result['respuesta']}")
+        print("**Metricas**")
+        print(f" Tokens usados: {result.get('tokens_usados', 'N/A')}")
+        print(f" Fragmentos: {len(result['fragmentos_usados'])}")
+        print(f" Tiene contexto: {result['tiene_contexto']}")
