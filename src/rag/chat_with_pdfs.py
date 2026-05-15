@@ -1,5 +1,7 @@
 """Chat con PDFs"""
 import sys
+
+from rich.table import Table
 from src.rag.pipeline_rag import RAGPipeline
 from pathlib import Path
 from pypdf import PdfReader
@@ -163,3 +165,23 @@ class ChatWithPDFs:
 
         self.registry.save()
         return indexed_count
+
+    def show_status(self) -> None:
+        """Muestra el estatus de los PDFs"""
+        table = Table(title="Estado del Sistema RAG", show_header=True)
+        table.add_column("Métrica", style="cyan")
+        table.add_column("Valor", style="green")
+
+        table.add_row("PDFs indexados", str(self.registry.count))
+        table.add_row("Fragmentos en ChromaDB",
+                      str(self.rag.collection.count()))
+        table.add_row("Carpeta de PDFs", str(self.pdf_folder))
+        table.add_row("Modelo embeddings", "text-embedding-3-small")
+        table.add_row("Modelo respuesta", "gpt-4o-mini")
+
+        console.print(table)
+
+        if self.registry.indexed_names:
+            console.print("\n[bold]PDFs en la base de conocimiento:[/bold]")
+            for name in self.registry.indexed_names:
+                console.print(f"  📄 {name}")
