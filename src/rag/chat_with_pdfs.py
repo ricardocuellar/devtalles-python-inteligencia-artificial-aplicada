@@ -70,3 +70,26 @@ class IndexRegistry:
         with open(self.path, "w") as file:
             for name, size in self.registry.items():
                 file.write(f"{name}:{size}\n")  # manual.pdf:204700
+
+    def is_indexed(self, pdf_path: Path) -> bool:
+        """Comprobar si está indexado"""
+        if pdf_path.name not in self.registry:
+            return False
+
+        current_size = pdf_path.stat().st_size
+        return self.registry[pdf_path.name] == current_size
+
+    def mark_indexed(self, pdf_path: Path) -> None:
+        """Marcar como indexado"""
+        self.registry[pdf_path.name] = pdf_path.stat().st_size
+
+    # registry.indexed_names() registry.indexed_names
+    @property
+    def indexed_names(self) -> list[str]:
+        """Obtener registros"""
+        return sorted(self.registry.keys())
+
+    @property
+    def count(self) -> int:
+        """Contar registros"""
+        return len(self.registry)
