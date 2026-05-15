@@ -1,6 +1,7 @@
 """Chat con PDFs"""
 import sys
 
+from rich.panel import Panel
 from rich.table import Table
 from src.rag.pipeline_rag import RAGPipeline
 from pathlib import Path
@@ -185,3 +186,84 @@ class ChatWithPDFs:
             console.print("\n[bold]PDFs en la base de conocimiento:[/bold]")
             for name in self.registry.indexed_names:
                 console.print(f"  📄 {name}")
+
+    def chat(self) -> None:
+        """Loop principal de chat interactivo."""
+
+        console.print(Panel.fit(
+            "[bold cyan]Chat con tus PDFs[/bold cyan]\n"
+            "[dim]Comandos disponibles: 'estado' | 'reindexar' | 'salir'[/dim]",
+            border_style="cyan"
+        ))
+
+        if self.rag.collection.count() == 0:
+            console.print(
+                "\n[yellow]⚠️  La base de conocimiento está vacía.[/yellow]\n"
+                f"Coloca PDFs en [bold]{self.pdf_folder}[/bold] "
+                "y escribe 'reindexar'\n"
+            )
+
+        while True:
+            try:
+                console.print()
+                question = console.input(
+                    "[bold green]Tú: [/bold green]").strip()
+
+                if not question:
+                    continue
+
+                if question.lower() in ("salir", "exit", "quit"):
+                    console.print("[dim]¡Hasta luego! 👋[/dim]")
+                    break
+
+                if question.lower() == "estado":
+                    self.show_status()
+                    continue
+
+                if question.lower() == "reindexar":
+                    self.index_new_pdfs()
+                    continue
+
+                if self.rag.collection.count() == 0:
+                    console.print(
+                        "[red]No hay documentos indexados"
+                        "Agrega PDFs y escribe 'reindexar'[/red]"
+                    )
+                    continue
+
+                # RAG
+                with console.status("[dim]Buscando en tus documentos...[/dim]"):
+                    result = self.rag.answer(
+                        question=question,
+                        n_fragments=3,
+                        verbose=False
+                    )
+                # Respuesta
+                console.print()
+                console.print(Panel(
+                    result["respuesta"],
+                    title="[bold blue]Asistente[/bold blue]",
+                    border_style="blue"
+                ))
+
+                if result.get("fragmentos_usados"):
+                    console.print("[dim]Fuentes consultadas:[/dim]")
+                    seen = set()
+
+                    for fragment in result["fragmentos_usado"]:
+                        source = fragment["metadata"].get(
+                            "fuente", "desconocida")
+
+                        if source not in seen:
+                            console.print(
+                                f"[dim] {source}"
+                                f"(similitud: {fragment['similitud']})[/dim]"
+                            )
+                            seen.add(source)
+
+            except KeyboardInterrupt:
+                console.print("[dim]¡Hasta luego! 👋[/dim]")
+                break
+
+            except Exception as e:
+                console.print(f"[red]Error inesperado: {e}[/red]")
