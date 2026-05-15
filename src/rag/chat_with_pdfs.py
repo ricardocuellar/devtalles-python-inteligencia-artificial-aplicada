@@ -97,6 +97,7 @@ class IndexRegistry:
 
 
 class ChatWithPDFs:
+    """Chat con PDFs"""
 
     def __init__(self, pdf_folder: str = "data/files/pdfs"):
         self.pdf_folder = Path(pdf_folder)
@@ -107,3 +108,58 @@ class ChatWithPDFs:
             collection_name="mis_pdfs",
             db_path="./data/chromadb_pdfs"
         )
+
+    def index_new_pdfs(self) -> int:
+        """Indexar nuevos pdfs"""
+        pdfs = self.processor.get_pdfs(self.pdf_folder)
+
+        if not pdfs:
+            console.print(
+                f"\n[yellow]No hay PDFs en '{self.pdf_folder}'[/yellow]\n"
+                f"[dim]Coloca archivos .pdf ahí y escribe 'reindexar'[/dim]"
+            )
+            return 0
+
+        news_pdfs = [pdf for pdf in pdfs if not self.registry.is_indexed(pdf)]
+
+        if not news_pdfs:
+            console.print(
+                f"[green]✅ Todos los PDFs ya están indexados"
+                f"({len(pdfs)} archivos) [/green]"
+            )
+
+            return 0
+
+        console.print(
+            f"\n[bold cyan] Indexando {len(news_pdfs)} PDF(s) nuevo(s)...[/bold cyan]")
+
+        indexed_count = 0
+
+        for pdf_path in news_pdfs:
+            console.print(f"Procesando: [bold]{pdf_path.name}[/bold]", end=" ")
+            text = self.processor.extract_text(pdf_path)
+
+            if not text.strip():
+                console.print(
+                    "[red]❌ Sin texto extraíble[/red]\n"
+                    "[dim](puede ser un PDF escaneado - necesitaría OCR)[/dim]"
+                )
+                continue
+
+            num_chunks = self.rag.index_chunks(
+                long_text=text,
+                chunk_size=400,
+                overlap=40,
+                base_metadata={
+                    "fuente": pdf_path.name,
+                    "tipo": "pdf"
+                }
+            )
+
+            # "La cápital de Francia es Paris" -> "La cápital de Francia", "Francia es Paris"
+            console.print(f"[green] ✅ {num_chunks} fragmentos[/green]")
+            self.registry.mark_indexed(pdf_path)
+            indexed_count += 1
+
+        self.registry.save()
+        return indexed_count
