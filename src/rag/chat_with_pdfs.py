@@ -49,7 +49,7 @@ class IndexRegistry:
         self._load()
 
     def _load(self) -> None:
-
+        """De archivo a memoria"""
         if not self.path.exists():
             return
 
@@ -63,3 +63,10 @@ class IndexRegistry:
                 if len(parts) == 2:
                     name, size = parts
                     self.registry[name] = int(size)
+
+    def save(self) -> None:
+        """De memoria a archivo"""
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.path, "w") as file:
+            for name, size in self.registry.items():
+                file.write(f"{name}:{size}\n")  # manual.pdf:204700
