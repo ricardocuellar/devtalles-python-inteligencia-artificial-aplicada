@@ -42,6 +42,7 @@ class PDFProcessor:
 
 
 class IndexRegistry:
+    """Clase para registrar pdf indexados"""
 
     def __init__(self, registry_path: Path):
         self.path = registry_path
@@ -93,3 +94,16 @@ class IndexRegistry:
     def count(self) -> int:
         """Contar registros"""
         return len(self.registry)
+
+
+class ChatWithPDFs:
+
+    def __init__(self, pdf_folder: str = "data/files/pdfs"):
+        self.pdf_folder = Path(pdf_folder)
+        self.processor = PDFProcessor()
+        self.registry = IndexRegistry(Path("data/pdfs_indexados.txt"))
+
+        self.rag = RAGPipeline(
+            collection_name="mis_pdfs",
+            db_path="./data/chromadb_pdfs"
+        )
