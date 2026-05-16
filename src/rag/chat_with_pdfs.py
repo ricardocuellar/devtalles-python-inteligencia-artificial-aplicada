@@ -250,7 +250,7 @@ class ChatWithPDFs:
                     console.print("[dim]Fuentes consultadas:[/dim]")
                     seen = set()
 
-                    for fragment in result["fragmentos_usado"]:
+                    for fragment in result["fragmentos_usados"]:
                         source = fragment["metadata"].get(
                             "fuente", "desconocida")
 
@@ -267,3 +267,18 @@ class ChatWithPDFs:
 
             except Exception as e:
                 console.print(f"[red]Error inesperado: {e}[/red]")
+
+
+def main():
+    """Punto de entrada"""
+    Path("data/files/pdfs").mkdir(parents=True, exist_ok=True)
+    console.print("\n[bold]Iniciando Chat con PDFs...[/bold]\n")
+
+    system = ChatWithPDFs(pdf_folder="data/files/pdfs")
+    system.index_new_pdfs()
+    system.show_status()
+    system.chat()
+
+
+if __name__ == "__main__":
+    main()
